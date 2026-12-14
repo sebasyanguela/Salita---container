@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recepción interactiva · Salita de primeros auxilios</title>
+<meta name="claude:search" content="Pantalla táctil de recepción para una salita de primeros auxilios en un container sustentable. El paciente responde preguntas simples con botones grandes y recibe un nivel de urgencia por color, un número de turno y el consultorio al que debe ir. Estilo kiosco o tótem vertical en azul marino y verde, similar a un triage de guardia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--navy:#07233c;--navy2:#0e3152;--navy3:#164571;--green:#7dc243;--ink:#fff;--mute:#b9c8d8;--red:#e0262c;--orange:#f47c20;--yellow:#f5c400;--vgreen:#3fae49;--blue:#2f7fd6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:var(--ink);font:18px/1.45 Poppins,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+h1,h2{margin:0;line-height:1.08;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100%;max-width:820px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:5px solid var(--green)}
+header img{height:50px;width:auto}
+header .t{flex:1;line-height:1.2}
+header .t b{display:block;font-size:15px}
+header .t span{color:var(--green);font-weight:500;font-size:14px}
+.sos{background:#fff;color:var(--navy);font-weight:700;font-size:15px;padding:10px 12px;border-radius:14px;display:flex;align-items:center;gap:8px;min-height:52px}
+.sos svg{width:22px;height:22px}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px 0;min-height:58px}
+.back{background:var(--navy2);border-radius:12px;padding:10px 16px;font-weight:600;font-size:16px;min-height:48px}
+.dots{flex:1;display:flex;gap:6px}
+.dots i{flex:1;height:8px;border-radius:4px;background:#ffffff26}
+.dots i.on{background:var(--green)}
+.spk{background:var(--navy2);border-radius:12px;width:52px;height:48px;display:grid;place-items:center}
+.spk svg{width:26px;height:26px}
+.spk[aria-pressed=true]{background:var(--green);color:var(--navy)}
+main{flex:1;padding:18px 16px 24px;display:flex;flex-direction:column;gap:20px;animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+.q{font-size:clamp(30px,6vw,44px)}
+.q em{font-style:normal;color:var(--green)}
+.help{color:var(--mute);margin:-6px 0 0;font-size:18px}
+.opts{display:grid;gap:14px}
+.opts.two{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opt{background:var(--navy2);border-radius:20px;padding:20px 22px;text-align:left;font-size:21px;font-weight:600;min-height:84px;display:flex;align-items:center;gap:16px;border:3px solid transparent;transition:transform .1s,border-color .15s}
+.opt:active{transform:scale(.98);border-color:var(--green)}
+.opt svg{flex:none;width:44px;height:44px;color:var(--green)}
+.opt small{display:block;font-weight:400;font-size:16px;color:var(--mute)}
+.opts.two .opt{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:96px;padding:10px 4px;font-size:14px;line-height:1.15;border-radius:14px;border-width:2px}
+.opts.two .opt svg{width:30px;height:30px}
+.alarm .opts{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.alarm .opt{flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:120px;padding:12px;font-size:16px;line-height:1.2;gap:6px;border-radius:16px}
+.alarm .opt svg{width:30px;height:30px}
+.alarm .opt small{font-size:13px;margin-top:3px}
+.alarm .q,.mot .q{font-size:clamp(26px,5.5vw,38px)}
+main.alarm,main.mot{gap:14px;padding-top:14px}
+.alarm .opt svg{color:#ff8a8d}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:auto}
+.yn button{border-radius:22px;font-size:30px;font-weight:700;min-height:120px}
+.yes{background:var(--green);color:var(--navy)}
+.no{background:var(--navy3)}
+.primary{background:var(--green);color:var(--navy);border-radius:22px;font-size:24px;font-weight:700;min-height:88px;padding:0 26px}
+.ghost{background:var(--navy3);border-radius:22px;font-size:21px;font-weight:600;min-height:76px}
+</style>
+<div id="app">
+<header>
+  <img alt="Escudo E.E.S.T. N.º 1 Florencio Varela" src="data:image/webp;base64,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">
+  <div class="t"><b>SALITA DE PRIMEROS AUXILIOS</b><span>Container sustentable</span></div>
+  <button class="sos" id="sos" aria-label="Llamar al personal"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>Llamar al personal</button>
+</header>
+<div class="bar" id="bar"></div>
+<main id="view"></main>
+</div>
+
+<style>
+.home{justify-content:center;text-align:left}
+.hero{border-radius:28px;background:linear-gradient(160deg,var(--navy3),var(--navy2));padding:34px 28px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(40px,9vw,64px)}
+.hero h1 span{color:var(--green)}
+.hero p{font-size:20px;color:var(--mute);margin:16px 0 0;max-width:30ch}
+.cross{position:absolute;right:-30px;top:-30px;width:190px;height:190px;opacity:.16}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.steps div{background:var(--navy2);border-radius:18px;padding:16px;font-size:16px;color:var(--mute)}
+.steps b{display:block;color:var(--green);font-size:30px;line-height:1}
+.note{font-size:15px;color:var(--mute);text-align:center}
+.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+.scale button{border-radius:12px;min-height:84px;font-size:24px;font-weight:700;color:#07233c}
+.scale-l{display:flex;justify-content:space-between;color:var(--mute);font-size:16px;margin-top:-8px}
+.faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.faces button{background:var(--navy2);border-radius:20px;padding:16px 10px;font-size:18px;font-weight:600;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid transparent}
+.faces svg{width:64px;height:64px}
+.faces small{color:var(--mute);font-weight:400}
+</style>
+
+<style>
+.res{gap:16px}
+.card{border-radius:28px;padding:26px;color:#07233c;position:relative}
+.card .lv{font-size:18px;font-weight:600;opacity:.85}
+.card h2{font-size:clamp(40px,9vw,60px);margin:2px 0 4px}
+.card .w{font-size:20px;font-weight:600}
+.turno{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--navy2);border-radius:24px;padding:20px 24px}
+.turno span{color:var(--mute);font-size:16px;display:block}
+.turno strong{font-size:22px}
+.turno .num{font-size:54px;font-weight:700;line-height:1;border-radius:18px;padding:14px 18px;color:#07233c}
+.go{background:var(--navy3);border-radius:24px;padding:20px 24px;display:flex;gap:16px;align-items:center}
+.go svg{width:48px;height:48px;color:var(--green);flex:none}
+.go span{color:var(--mute);font-size:16px;display:block}
+.go strong{font-size:24px;line-height:1.2;display:block}
+.sum{background:var(--navy2);border-radius:20px;padding:16px 22px;font-size:16px}
+.sum h3{margin:0 0 6px;font-size:16px;color:var(--green)}
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.sum dt{color:var(--mute)}
+.sum dd{margin:0;font-weight:500}
+.warn{background:#ffffff12;border-left:6px solid var(--yellow);border-radius:14px;padding:14px 18px;font-size:17px}
+.timer{font-size:14px;color:var(--mute);text-align:center}
+#al{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;z-index:9;animation:flash 1s steps(1) infinite;text-align:center}
+#al.on{display:flex}
+@keyframes flash{0%{background:var(--a1,#c5161d)}50%{background:var(--a2,#5c0a0e)}}
+#al>div{max-width:660px}
+#al svg{width:110px;height:110px;animation:ring .5s ease-in-out infinite alternate}
+@keyframes ring{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+#al h2{font-size:clamp(40px,9vw,64px);margin:8px 0}
+#al p{font-size:22px;margin:8px 0}
+#al .big{font-size:64px;font-weight:700;margin:6px 0}
+#al .tn{display:inline-block;background:#fff;color:#222;border-radius:18px;padding:8px 22px;font-size:44px;font-weight:700;margin:6px 0}
+#hold{position:relative;overflow:hidden;background:#fff;color:#222;border-radius:20px;font-size:20px;font-weight:700;min-height:80px;padding:0 26px;margin-top:16px;width:100%}
+#hold i{position:absolute;inset:0;width:0;background:#7dc24366}
+#hold span{position:relative}
+#ab{position:fixed;left:0;right:0;top:0;z-index:8;display:none;align-items:center;gap:14px;padding:16px 22px;color:#07233c;font-weight:700;font-size:20px;animation:pulse 1.2s ease-in-out infinite}
+#ab.on{display:flex}
+#ab span{flex:1}
+#ab button{background:#07233c;color:#fff;border-radius:14px;padding:0 18px;min-height:52px;font-size:17px}
+@keyframes pulse{50%{filter:brightness(1.25);box-shadow:0 0 0 10px #ffffff33}}
+.card.blink{animation:pulse 1s ease-in-out 4}
+#demo{position:fixed;inset:0;background:#07233cf2;z-index:7;display:none;align-items:center;justify-content:center;padding:24px}
+#demo.on{display:flex}
+#demo>div{width:100%;max-width:560px;display:grid;gap:12px}
+#demo h2{font-size:34px}
+#demo p{color:var(--mute);margin:0 0 6px}
+#demo button{border-radius:18px;min-height:72px;font-size:20px;font-weight:700;color:#07233c}
+.link{background:none;color:var(--green);text-decoration:underline;font-size:16px;min-height:44px}
+</style>
+<div id="al" role="alertdialog" aria-modal="true" aria-labelledby="alt">
+  <div>
+    <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
+    <h2 id="alt"></h2>
+    <p id="alr">Avisá al personal de inmediato.</p>
+    <div id="altn"></div>
+    <p id="alc"></p>
+    <div class="big" id="aln"></div>
+    <button id="hold"><i></i><span>Personal: mantené apretado 2 segundos para apagar la alarma</span></button>
+  </div>
+</div>
+<div id="ab" role="status"><span id="abt"></span><button id="abx">Silenciar</button></div>
+
+<style>
+#help{position:fixed;inset:0;background:#07233cf5;z-index:7;display:none;align-items:center;justify-content:center;padding:22px}
+#help.on{display:flex}
+#help>div{width:100%;max-width:640px;display:grid;gap:12px}
+#hlist{display:grid;gap:12px}
+#help h2{font-size:clamp(32px,7vw,44px)}
+#help p{color:var(--mute);margin:0 0 4px}
+#help .h{display:flex;align-items:center;gap:16px;text-align:left;border-radius:20px;padding:16px 20px;min-height:92px;font-size:21px;font-weight:700}
+#help .h small{display:block;font-weight:500;font-size:16px;opacity:.85}
+#help .h b{flex:none;width:18px;align-self:stretch;border-radius:9px;background:currentColor;opacity:.35}
+</style>
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="hlt"><div>
+  <h2 id="hlt">¿Qué tipo de ayuda necesitás?</h2>
+  <p>Cada aviso tiene su color y su sonido, así el personal sabe qué pasa sin acercarse.</p>
+  <div id="hlist"></div>
+  <button id="helpx" class="ghost">Cancelar</button>
+</div></div>
+<div id="demo"><div>
+  <h2>Probar alarmas</h2>
+  <p>Cada color tiene su propio aviso en pantalla, sonido y vibración.</p>
+  <button data-demo="rojo" style="background:var(--red);color:#fff">Rojo · sirena y pantalla intermitente</button>
+  <button data-demo="fuego" style="background:#8e3fd1;color:#fff">Violeta · humo, fuego o falla eléctrica</button>
+  <button data-demo="naranja" style="background:var(--orange)">Naranja · aviso fijo y 3 pitidos</button>
+  <button data-demo="amarillo" style="background:var(--yellow)">Amarillo · 2 pitidos</button>
+  <button data-demo="verde" style="background:var(--vgreen)">Verde · tono suave</button>
+  <button data-demo="azul" style="background:var(--blue);color:#fff">Azul · tono suave</button>
+  <button id="demox" style="background:var(--navy3);color:#fff">Cerrar</button>
+</div></div>
+
+<script>
+{
+const LOGO = document.querySelector('header img').src;
+
+/* Áreas de derivación: ajustar a cómo funciona la salita */
+const AREA = {
+  inm: 'Atención inmediata — avisá al personal ahora',
+  enf: 'Enfermería · curaciones y controles',
+  c1: 'Consultorio 1 · Medicina general',
+  c2: 'Consultorio 2 · Pediatría'
+};
+
+const LV = {
+  rojo:    {n:'Rojo',     t:'Atención inmediata',  w:'Sin espera',            c:'var(--red)',    k:'R', rank:5, ink:'#fff'},
+  naranja: {n:'Naranja',  t:'Muy urgente',         w:'Hasta 10 minutos',      c:'var(--orange)', k:'N', rank:4},
+  amarillo:{n:'Amarillo', t:'Urgente',             w:'Hasta 60 minutos',      c:'var(--yellow)', k:'A', rank:3},
+  verde:   {n:'Verde',    t:'Poco urgente',        w:'Hasta 2 horas',         c:'var(--vgreen)', k:'V', rank:2},
+  azul:    {n:'Azul',     t:'No urgente',          w:'Por orden de llegada',  c:'var(--blue)',   k:'Z', rank:1, ink:'#fff'}
+};
+const max = (a,b) => LV[b].rank > LV[a].rank ? b : a;
+
+const I = {
+  lung:'<path d="M12 3v7M8 7c-3 1-5 6-5 10 0 2 1 3 3 3s3-2 3-4V9M16 7c3 1 5 6 5 10 0 2-1 3-3 3s-3-2-3-4V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="none" stroke="currentColor" stroke-width="2"/>',
+  head:'<circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 21h6M10 15v6M14 15v6" stroke="currentColor" stroke-width="2"/>',
+  face:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10h.01M16 10h.01M8 16c2-2 6-1 8 1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  swell:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 15c2.5 2 5.5 2 8 0M8.5 9.5h.01M15.5 9.5h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 12h2M19 12h2" stroke="currentColor" stroke-width="2"/>',
+  bone:'<path d="M7 17l10-10M5 15a2 2 0 1 0 2 4 2 2 0 1 0 4-2M19 9a2 2 0 1 0-2-4 2 2 0 1 0-4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  cut:'<path d="M4 20 20 4M7 13l4 4M14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  fire:'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-2 4-2 5-1-1-2-2-2-4-3 3-4 6-4 9a6 6 0 0 0 6 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  temp:'<path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
+  brain:'<circle cx="12" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 8l3 3-3 3M15 8l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  belly:'<path d="M7 3v5c0 7 2 13 7 13 3 0 5-2 5-5s-2-5-5-5c-2 0-3-1-3-3V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  cough:'<path d="M4 12h9a3 3 0 1 0-3-3M4 16h12a3 3 0 1 1-3 3M4 8h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  vomit:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9l2 1-2 1M16 9l-2 1 2 1M9 16h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  bug:'<ellipse cx="12" cy="14" rx="5" ry="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V4M7 12H3M21 12h-4M7 17l-3 2M17 17l3 2M9 5l1 3M15 5l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  dizzy:'<path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  band:'<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 11h.01M13 13h.01M11 13h.01M13 11h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  doc:'<path d="M6 3h9l3 3v15H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10h6M9 14h6M9 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  dots:'<circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/>',
+  tooth:'<path d="M7 3c-2 0-3 2-3 4 0 3 1 4 1.5 7S6 21 8 21s2-5 4-5 2 5 4 5 2.5-4 2.5-7S20 10 20 7s-1-4-3-4-3 1-5 1-3-1-5-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+  ear:'<path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0M10 9a2 2 0 0 1 4 0c0 1.5-2 2-2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  door:'<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M15 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  baby:'<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+
+const ALARM = [
+  ['lung','Le cuesta mucho respirar','Se ahoga o tiene los labios morados'],
+  ['heart','Dolor fuerte en el pecho','Opresión que puede ir al brazo o la mandíbula'],
+  ['drop','Sangrado abundante que no para',''],
+  ['head','Se desmayó, convulsionó o está confundido',''],
+  ['face','Cara torcida, un lado del cuerpo débil o le cuesta hablar',''],
+  ['swell','Se le hinchan la cara, los labios o la lengua','Después de una picadura, alimento o remedio']
+];
+
+const AGES = [
+  ['bebe3','Bebé menor de 3 meses'],
+  ['bebe','Bebé de 3 meses a 1 año'],
+  ['nino','Niño o niña de 1 a 14 años'],
+  ['adulto','De 15 a 64 años'],
+  ['mayor','65 años o más']
+];
+
+/* Motivos: preguntas sí/no y el nivel que suma cada "sí" */
+const MOT = {
+  golpe:{i:'bone',n:'Golpe, caída o torcedura',q:[
+    ['¿Fue un <em>accidente fuerte</em>, un choque o una caída de altura?','naranja'],
+    ['¿El golpe fue en la <em>cabeza</em> y después vomitó o no recuerda lo que pasó?','naranja'],
+    ['¿Hay <em>deformidad</em> o no puede apoyar o mover la zona?','amarillo']]},
+  herida:{i:'cut',n:'Corte o herida',q:[
+    ['¿<em>Sangra mucho</em> aunque haga presión?','naranja'],
+    ['¿Es <em>profunda</em>, grande o está en la cara?','amarillo'],
+    ['¿Fue con algo <em>oxidado o sucio</em>, o es una mordedura de animal?','amarillo']]},
+  quema:{i:'fire',n:'Quemadura',q:[
+    ['¿Es <em>más grande que la palma</em> de la mano?','naranja'],
+    ['¿Está en la <em>cara, manos, pies</em> o genitales?','naranja'],
+    ['¿Tiene <em>ampollas</em>?','amarillo']]},
+  fiebre:{i:'temp',n:'Fiebre',q:[
+    ['¿Tiene <em>manchas</em> en la piel, el cuello duro o mucho sueño?','naranja'],
+    ['¿La temperatura es de <em>39 °C o más</em>?','amarillo']]},
+  cabeza:{i:'brain',n:'Dolor de cabeza',q:[
+    ['¿Es el <em>peor dolor</em> de su vida o empezó de golpe?','naranja'],
+    ['¿Tiene también <em>fiebre, vómitos</em> o ve mal?','amarillo']]},
+  panza:{i:'belly',n:'Dolor de panza',q:[
+    ['¿Vomita <em>sangre</em> o hace caca negra o con sangre?','naranja'],
+    ['¿El dolor <em>no se calma</em> con nada?','amarillo']]},
+  resp:{i:'cough',n:'Tos, resfrío o garganta',q:[
+    ['¿Le <em>falta el aire</em> al hablar o al caminar?','naranja'],
+    ['¿Tiene fiebre de <em>39 °C o más</em>?','amarillo']]},
+  dig:{i:'vomit',n:'Vómitos o diarrea',q:[
+    ['¿Hay <em>sangre</em> en el vómito o la diarrea?','naranja'],
+    ['¿<em>No puede retener</em> líquidos?','amarillo'],
+    ['¿Orina muy poco, tiene la <em>boca seca</em> o está muy decaído?','amarillo']]},
+  alergia:{i:'bug',n:'Picadura o alergia',q:[
+    ['¿Se le <em>hincha</em> la cara, los labios o la lengua?','rojo'],
+    ['¿Tiene <em>ronchas</em> en todo el cuerpo?','amarillo']]},
+  mareo:{i:'dizzy',n:'Mareo o malestar general',q:[
+    ['¿Siente el corazón <em>muy acelerado</em> o latidos raros?','naranja'],
+    ['¿Se <em>desmayó</em> hoy, aunque ya esté bien?','amarillo'],
+    ['¿Tiene <em>diabetes</em> o presión alta y se siente mal?','amarillo']]},
+  muela:{i:'tooth',n:'Dolor de muela',q:[
+    ['¿Tiene la <em>cara hinchada</em> o fiebre?','amarillo']]},
+  ojo:{i:'eye',n:'Ojos rojos o irritados',q:[
+    ['¿Le entró algo en el ojo, se <em>golpeó</em> o le cuesta ver?','amarillo']]},
+  oido:{i:'ear',n:'Dolor de oído',q:[
+    ['¿Le sale <em>líquido o pus</em> del oído o tiene fiebre?','amarillo']]},
+  cura:{i:'band',n:'Curación, vacuna o control de presión',q:[],fixed:'azul',area:'enf'},
+  receta:{i:'doc',n:'Receta o control médico',q:[],fixed:'azul',area:'c1'},
+  otro:{i:'dots',n:'Otro motivo',q:[]}
+};
+
+const TIME = [['hoy','Hoy, hace menos de 24 horas'],['dias','Hace 1 a 3 días'],['mas','Hace más de 3 días']];
+
+let S, step, voice = false, idle;
+const $ = id => document.getElementById(id);
+const view = $('view'), bar = $('bar');
+
+function reset(){ S = {age:null,emb:null,mot:null,qi:0,yes:[],pain:null,time:null,alarm:null}; go('home'); }
+
+function nextNum(k){
+  let n = 1;
+  try{ const d = JSON.parse(localStorage.getItem('salita-turnos')||'{}'); const today = new Date().toLocaleDateString('es-AR');
+       if(d.day!==today){ d.day=today; d.n={}; } n = (d.n[k]||0)+1; d.n[k]=n; localStorage.setItem('salita-turnos',JSON.stringify(d)); }catch(e){ n = Math.floor(Math.random()*90)+10; }
+  return k + '-' + String(n).padStart(2,'0');
+}
+
+function say(t){
+  if(!voice || !('speechSynthesis' in window)) return;
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'')); u.lang='es-AR'; u.rate=.95; speechSynthesis.speak(u); }catch(e){}
+}
+
+const FLOW = ['alarm','age','emb','mot','q','pain','time'];
+function setBar(name){
+  if(name==='home'){ bar.innerHTML=''; bar.style.minHeight='0'; return; }
+  bar.style.minHeight='';
+  const idx = FLOW.indexOf(name);
+  const dots = name==='res' ? '' : `<div class="dots">${FLOW.filter(f=>f!=='emb'||S.age==='adulto').map((f,i)=>`<i class="${FLOW.indexOf(f)<=idx?'on':''}"></i>`).join('')}</div>`;
+  bar.innerHTML = (name==='res' ? '<div style="flex:1"></div>' : `<button class="back" id="bk">‹ Atrás</button>${dots}`) +
+    `<button class="spk" id="spk" aria-label="Leer en voz alta" aria-pressed="${voice}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></button>`;
+}
+
+const hist = [];
+function go(name, push=true){
+  if(push && step && step!=='res') hist.push([step, JSON.stringify(S)]);
+  if(name==='home') hist.length=0;
+  step = name; setBar(name);
+  view.className = ''; view.innerHTML = R[name](); view.style.animation='none'; view.offsetHeight; view.style.animation='';
+  window.scrollTo(0,0);
+  const q = view.querySelector('.q'); if(q) say(q.innerHTML);
+  armIdle();
+}
+function back(){ const h = hist.pop(); if(!h) return go('home',false); S = JSON.parse(h[1]); go(h[0], false); }
+
+const opt = (act,val,ic,txt,sub='') => `<button class="opt" data-a="${act}" data-v="${val}">${ic?svg(ic):''}<span>${txt}${sub?`<small>${sub}</small>`:''}</span></button>`;
+
+const R = {
+  home:()=>{ view.className='home'; return `
+    <div class="hero">
+      <svg class="cross" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="#7dc243"/></svg>
+      <h1>Bienvenido.<br><span>Te ayudamos a que te atiendan rápido.</span></h1>
+      <p>Respondé unas preguntas cortas tocando la pantalla. Tarda menos de un minuto.</p>
+    </div>
+    <div class="steps"><div><b>1</b>Contanos qué te pasa</div><div><b>2</b>Te damos tu número y color</div><div><b>3</b>Te indicamos a dónde ir</div></div>
+    <button class="primary" data-a="start">Empezar</button>
+    <button class="link" data-a="demo">Probar alarmas</button>
+    <p class="note">Esta pantalla ordena la atención según la urgencia. No reemplaza la evaluación del personal de salud.</p>`; },
+
+  alarm:()=>{ view.className='alarm'; return `
+    <h2 class="q">¿La persona tiene <em>alguno</em> de estos signos ahora?</h2>
+    <div class="opts">${ALARM.map((a,i)=>opt('alarm',i,a[0],a[1],a[2])).join('')}</div>
+    <button class="primary" data-a="noalarm">No, ninguno de estos</button>`; },
+
+  age:()=>`
+    <h2 class="q">¿Qué <em>edad</em> tiene quien necesita atención?</h2>
+    <div class="opts">${AGES.map(a=>opt('age',a[0],'baby',a[1])).join('')}</div>`,
+
+  emb:()=>`
+    <h2 class="q">¿Está <em>embarazada</em>?</h2>
+    <p class="help">Nos ayuda a darle prioridad si hace falta.</p>
+    <div class="yn"><button class="yes" data-a="emb" data-v="1">Sí</button><button class="no" data-a="emb" data-v="0">No / No corresponde</button></div>`,
+
+  mot:()=>{ view.className='mot'; return `
+    <h2 class="q">¿Cuál es el <em>motivo</em> de la consulta?</h2>
+    <div class="opts two">${Object.entries(MOT).map(([k,m])=>opt('mot',k,m.i,m.n)).join('')}</div>`; },
+
+  q:()=>{ const m = MOT[S.mot], q = m.q[S.qi]; return `
+    <p class="help">${m.n} · pregunta ${S.qi+1} de ${m.q.length}</p>
+    <h2 class="q">${q[0]}</h2>
+    <div class="yn"><button class="yes" data-a="ans" data-v="1">Sí</button><button class="no" data-a="ans" data-v="0">No</button></div>`; },
+
+  pain:()=>`
+    <h2 class="q">¿Cuánto <em>dolor o malestar</em> siente ahora?</h2>
+    <div class="faces">
+      <button data-a="pain" data-v="2">${face(0)}Poco<small>1 a 4</small></button>
+      <button data-a="pain" data-v="6">${face(1)}Bastante<small>5 a 7</small></button>
+      <button data-a="pain" data-v="9">${face(2)}Muchísimo<small>8 a 10</small></button>
+    </div>
+    <p class="help">O elegí un número exacto, de 0 (nada) a 10 (el peor dolor imaginable):</p>
+    <div class="scale">${[...Array(11)].map((_,i)=>`<button data-a="pain" data-v="${i}" style="background:${painCol(i)}">${i}</button>`).join('')}</div>
+    <div class="scale-l"><span>Nada</span><span>El peor</span></div>`,
+
+  time:()=>`
+    <h2 class="q">¿<em>Desde cuándo</em> le pasa?</h2>
+    <div class="opts">${TIME.map(t=>opt('time',t[0],'',t[1])).join('')}</div>`,
+
+  res:()=>{ view.className='res'; return result(); }
+};
+
+function painCol(i){ return i<=4 ? '#7fd08a' : i<=7 ? '#f5c400' : '#f47c20'; }
+function face(k){
+  const m = ['M8 15c2 2 6 2 8 0','M8 16h8','M8 17c2-2.5 6-2.5 8 0'][k], c = ['#7fd08a','#f5c400','#f47c20'][k];
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="${c}"/><circle cx="9" cy="10" r="1.3" fill="#07233c"/><circle cx="15" cy="10" r="1.3" fill="#07233c"/><path d="${m}" fill="none" stroke="#07233c" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+
+function classify(){
+  const why = [];
+  if(S.alarm!==null) return {lv:'rojo', area:'inm', why:[ALARM[S.alarm][1]]};
+  const m = MOT[S.mot];
+  let lv = m.fixed || 'verde';
+  S.yes.forEach(i=>{ lv = max(lv, m.q[i][1]); why.push(m.q[i][0].replace(/<[^>]+>/g,'')); });
+  if(S.pain!==null){
+    const p = S.pain>=8 ? 'naranja' : S.pain>=5 ? 'amarillo' : (m.fixed||'verde');
+    if(LV[p].rank > LV[lv].rank) why.push('Dolor ' + S.pain + ' de 10');
+    lv = max(lv, p);
+  }
+  if(S.age==='bebe3' && (S.mot==='fiebre' || S.mot==='dig' || S.mot==='resp')){ lv = max(lv,'naranja'); why.push('Bebé menor de 3 meses'); }
+  else if((S.age==='bebe3'||S.age==='bebe') && lv!=='azul'){ if(LV[lv].rank<3) why.push('Bebé menor de 1 año'); lv = max(lv,'amarillo'); }
+  if(S.emb==='1' && ['panza','golpe','herida','mareo'].includes(S.mot)){ lv = max(lv,'naranja'); why.push('Embarazo'); }
+  if(S.age==='mayor' && lv==='verde' && S.mot!=='otro'){ lv='amarillo'; why.push('65 años o más'); }
+  let area = m.area || 'c1';
+  if(!m.area){
+    if(['bebe3','bebe','nino'].includes(S.age)) area = 'c2';
+    else if((S.mot==='herida'||S.mot==='quema') && LV[lv].rank<=3) area = 'enf';
+  }
+  if(m.area==='enf' && ['bebe3','bebe','nino'].includes(S.age) && S.mot==='receta') area='c2';
+  return {lv, area, why};
+}
+
+function result(){
+  const r = classify(), L = LV[r.lv], num = nextNum(L.k);
+  const ink = L.ink || '#07233c';
+  const age = S.age ? AGES.find(a=>a[0]===S.age)[1] : '—';
+  const mot = S.alarm!==null ? 'Signo de alarma' : MOT[S.mot].n;
+  const t = S.time ? TIME.find(x=>x[0]===S.time)[1] : '—';
+  say(`Nivel ${L.n}. ${L.t}. Su número es ${num.replace('-',' ')}. Diríjase a ${AREA[r.area]}.`);
+  const red = r.lv==='rojo';
+  setTimeout(()=>alarm(r.lv,{num, why:r.why.join(' · ')}),350);
+  return `
+  <div class="card" style="background:${L.c};color:${ink}">
+    <div class="lv">Nivel de urgencia</div>
+    <h2>${L.n} · ${L.t}</h2>
+    <div class="w">${red ? 'Avisá al personal ahora mismo' : 'Espera máxima recomendada: ' + L.w}</div>
+  </div>
+  <div class="turno"><div><span>Tu número</span><strong>Mostralo al personal cuando te llamen</strong></div><div class="num" style="background:${L.c};color:${ink}">${num}</div></div>
+  <div class="go">${svg('door')}<div><span>Dirigite a</span><strong>${AREA[r.area]}</strong></div></div>
+  ${red ? `<div class="warn"><b>Si no hay personal disponible, llamá al 107 o al 911.</b> Mientras tanto, no dejes sola a la persona.</div>`
+        : `<div class="warn">Si mientras esperás <b>empeora</b>, aparece falta de aire, dolor en el pecho o un desmayo, avisá de inmediato al personal.</div>`}
+  <div class="sum"><h3>Resumen para el personal</h3><dl>
+    <dt>Motivo</dt><dd>${mot}</dd>
+    <dt>Edad</dt><dd>${age}${S.emb==='1'?' · embarazada':''}</dd>
+    ${S.pain!==null?`<dt>Dolor</dt><dd>${S.pain} de 10</dd>`:''}
+    ${S.time?`<dt>Desde</dt><dd>${t}</dd>`:''}
+    ${r.why.length?`<dt>Prioridad por</dt><dd>${r.why.join(' · ')}</dd>`:''}
+  </dl></div>
+  <button class="primary" data-a="end">Listo, terminar</button>
+  <p class="timer" id="tm">La pantalla vuelve al inicio en 60 segundos.</p>`;
+}
+
+function next(){
+  if(step==='alarm') return go('age');
+  if(step==='age') return go(S.age==='adulto' ? 'emb' : 'mot');
+  if(step==='emb') return go('mot');
+  if(step==='mot'){ const m = MOT[S.mot]; if(m.q.length){ S.qi=0; return go('q'); } return go(m.fixed ? 'time' : 'pain'); }
+  if(step==='q'){ const m = MOT[S.mot];
+    if(m.q[S.qi] && S.yes.includes(S.qi) && m.q[S.qi][1]==='rojo') return go('res');
+    if(S.qi < m.q.length-1){ S.qi++; return go('q'); } return go('pain'); }
+  if(step==='pain') return go('time');
+  if(step==='time') return go('res');
+}
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  armIdle(); audio();
+  if(b.id==='sos'){ $('hlist').innerHTML = ['azul','amarillo','naranja','rojo','fuego'].map(k=>`<button class="h" data-help="${k}" style="background:${ALT[k].c};color:${ALT[k].ink}"><b></b><span>${ALT[k].t}<small>${ALT[k].d}</small></span></button>`).join(''); $('help').classList.add('on'); return; }
+  if(b.id==='helpx'){ $('help').classList.remove('on'); return; }
+  if(b.dataset.help){ $('help').classList.remove('on'); alarm(b.dataset.help,{banner:true}); return; }
+  if(b.id==='abx'){ stopAlarm(); return; }
+  if(b.id==='demox'){ $('demo').classList.remove('on'); return; }
+  if(b.dataset.demo){ $('demo').classList.remove('on'); alarm(b.dataset.demo,{banner:true,why:'Prueba de alarma'}); return; }
+  if(b.dataset.a==='demo'){ $('demo').classList.add('on'); return; }
+  if(b.id==='bk') return back();
+  if(b.id==='spk'){ voice=!voice; b.setAttribute('aria-pressed',voice); if(voice){ const q=view.querySelector('.q,h2'); if(q) say(q.innerHTML); } else try{speechSynthesis.cancel()}catch(e){} return; }
+  const a = b.dataset.a, v = b.dataset.v;
+  if(a==='start') return go('alarm');
+  if(a==='alarm'){ S.alarm=+v; return go('res'); }
+  if(a==='noalarm'){ S.alarm=null; return next(); }
+  if(a==='age'){ S.age=v; S.emb=null; return next(); }
+  if(a==='emb'){ S.emb=v; return next(); }
+  if(a==='mot'){ S.mot=v; S.yes=[]; S.pain=null; return next(); }
+  if(a==='ans'){ S.yes = S.yes.filter(i=>i!==S.qi); if(v==='1') S.yes.push(S.qi); return next(); }
+  if(a==='pain'){ S.pain=+v; return next(); }
+  if(a==='time'){ S.time=v; return next(); }
+  if(a==='end'){ if(!ALT[AL.lv]?.full) stopAlarm(); return reset(); }
+});
+
+let tick;
+function armIdle(){
+  clearTimeout(idle); clearInterval(tick);
+  if(step==='home') return;
+  let s = step==='res' ? 60 : 90;
+  idle = setTimeout(()=>{ if(ALT[AL.lv]?.full) return armIdle(); $('help').classList.remove('on'); stopAlarm(); reset(); }, s*1000);
+  if(step==='res'){ tick = setInterval(()=>{ s--; const t=$('tm'); if(t) t.textContent = `La pantalla vuelve al inicio en ${s} segundos.`; if(s<=0) clearInterval(tick); },1000); }
+}
+
+/* ---------- Alarmas ---------- */
+const AL = {lv:null, timers:[]};
+let ac;
+function audio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); }catch(e){ ac=null; } return ac; }
+function tone(f, t0, d, type='sine', vol=.35, f2){
+  const c = audio(); if(!c) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.linearRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.setValueAtTime(vol, t + d - .05); g.gain.linearRampToValueAtTime(0, t + d);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .02);
+}
+const SND = {
+  rojo: ()=>{ for(let i=0;i<4;i++){ tone(650, i*.5, .25, 'sawtooth', .28, 1250); tone(1250, i*.5+.25, .25, 'sawtooth', .28, 650); } },
+  naranja: ()=>{ [0,.28,.56].forEach(t=>tone(1100, t, .18, 'square', .22)); },
+  amarillo: ()=>{ [0,.35].forEach(t=>tone(880, t, .22, 'triangle', .3)); },
+  verde: ()=>{ tone(660,0,.25); tone(990,.22,.4); },
+  azul: ()=>{ tone(660,0,.25); tone(990,.22,.4); }
+};
+const VIB = {rojo:[600,200,600,200,600], naranja:[300,150,300,150,300], amarillo:[250,150,250], verde:[120], azul:[120,100,120]};
+function vib(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+function every(fn, ms, n){ let k=0; fn(); const id=setInterval(()=>{ if(++k>=n) clearInterval(id); fn(); }, ms); AL.timers.push(id); }
+function shout(t){ if(!('speechSynthesis' in window)) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='es-AR'; u.rate=.95; speechSynthesis.speak(u); }catch(e){} }
+
+/* Tipos de alarma: color, cómo se muestra y cuánto dura */
+const ALT = {
+  rojo:    {c:'#e0262c', ink:'#fff', a2:'#5c0a0e', full:true, t:'Emergencia médica', d:'Alguien está muy grave: no respira bien, se desmayó o sangra mucho',
+            h:'¡Se necesita ayuda ahora!', m:'Si no hay personal disponible, llamá a emergencias médicas:', n:'107 · 911', v:'Atención. Emergencia médica en la salita.'},
+  fuego:   {c:'#8e3fd1', ink:'#fff', a2:'#2e0c4d', full:true, t:'Humo, fuego o falla eléctrica', d:'Olor a quemado, chispas o algo raro en la instalación',
+            h:'¡Alejate del container!', m:'Salí por la puerta más cercana y avisá al personal. Bomberos:', n:'100', v:'Atención. Posible incendio o falla eléctrica. Salgan del container.'},
+  naranja: {c:'#f47c20', ink:'#07233c', t:'Me siento peor mientras espero', d:'Más dolor, mareo o algo nuevo', banner:'Alerta naranja · un paciente empeoró', dur:30000, v:'Alerta naranja. Un paciente empeoró mientras espera.'},
+  amarillo:{c:'#f5c400', ink:'#07233c', t:'Necesito asistencia', d:'Ayuda para moverme, sentarme o ir al baño', banner:'Aviso amarillo · un paciente necesita asistencia', dur:20000, v:'Aviso amarillo. Un paciente necesita asistencia.'},
+  azul:    {c:'#2f7fd6', ink:'#fff', t:'Tengo una consulta', d:'Información, horarios o trámites', banner:'Aviso azul · consulta en recepción', dur:12000, v:'Consulta en recepción.'},
+  verde:   {c:'#3fae49', ink:'#07233c'}
+};
+SND.fuego = ()=>{ for(let i=0;i<3;i++) tone(500, i*.7, .6, 'square', .2, 1000); };
+SND.azul = ()=>{ tone(660,0,.25); tone(880,.22,.4); };
+VIB.fuego = [900,300,900];
+
+function alarm(lv, o={}){
+  stopAlarm(); AL.lv = lv;
+  const A = ALT[lv];
+  if(A.full){
+    const al=$('al'); al.style.setProperty('--a1',A.c); al.style.setProperty('--a2',A.a2);
+    $('alt').textContent = A.h;
+    $('alr').textContent = (o.why || A.t) + '.';
+    $('alc').textContent = A.m; $('aln').textContent = A.n;
+    $('altn').innerHTML = o.num ? `<span class="tn">${o.num}</span>` : '';
+    al.classList.add('on');
+    every(()=>{ SND[lv](); vib(VIB[lv]); }, 2400, 1e9);
+    every(()=>shout(A.v), 9000, 1e9);
+    return;
+  }
+  const c = view.querySelector('.card'); if(c){ c.classList.remove('blink'); c.offsetWidth; c.classList.add('blink'); }
+  if(o.num && !o.banner && lv!=='naranja'){ SND[lv](); vib(VIB[lv]); return; }
+  const ab=$('ab'); ab.style.background=A.c; ab.style.color=A.ink;
+  $('abt').textContent = (o.num ? `Turno ${o.num} · ` : '') + (A.banner || A.t);
+  ab.classList.add('on');
+  const reps = lv==='naranja' ? 6 : lv==='amarillo' ? 3 : 1;
+  every(()=>{ SND[lv](); vib(VIB[lv]); }, 5000, reps);
+  shout(A.v);
+  AL.timers.push(setTimeout(stopAlarm, A.dur));
+}
+function stopAlarm(){
+  AL.timers.forEach(t=>{ clearInterval(t); clearTimeout(t); }); AL.timers=[]; AL.lv=null;
+  $('al').classList.remove('on'); $('ab').classList.remove('on');
+  try{ speechSynthesis.cancel(); navigator.vibrate && navigator.vibrate(0); }catch(e){}
+}
+/* apagar la alarma roja: mantener apretado 2 s */
+{
+  const h=$('hold'), fill=h.querySelector('i'); let t0, raf;
+  const run=()=>{ const p=Math.min((performance.now()-t0)/2000,1); fill.style.width=p*100+'%'; if(p>=1){ end(); stopAlarm(); armIdle(); } else raf=requestAnimationFrame(run); };
+  const start=e=>{ e.preventDefault(); t0=performance.now(); raf=requestAnimationFrame(run); };
+  const end=()=>{ cancelAnimationFrame(raf); fill.style.width='0'; };
+  h.addEventListener('pointerdown',start); ['pointerup','pointerleave','pointercancel'].forEach(ev=>h.addEventListener(ev,end));
+  h.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+reset();
+}
+</script>
+</body>
+</html>
